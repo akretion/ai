@@ -1,9 +1,9 @@
-# Hermes Demo Scenarios for ai_oca_bridge_hermes
+# Hermes Demo Scenarios for ai_oca_bridge_agent
 
-**Module**: `ai_oca_bridge_hermes`
-**Version**: Odoo 18.0 / ai 18.0-add-ai_oca_bridge_hermes
-**Branch**: `18.0-add-ai_oca_bridge_hermes`
-**Last commit**: `130235c` ([IMP] add /hermes/notify endpoint) + `da4f03c` ([IMP] smart mention-based routing)
+**Module**: `ai_oca_bridge_agent` **Version**: Odoo 18.0 / ai
+18.0-add-ai_oca_bridge_hermes **Branch**: `18.0-add-ai_oca_bridge_hermes` **Last
+commit**: `130235c` ([IMP] add /hermes/notify endpoint) + `da4f03c` ([IMP] smart
+mention-based routing)
 
 ---
 
@@ -16,15 +16,16 @@ To resume this conversation with full context in another session:
 cd ~/DEV/odoo18/odoo/external-src/ai
 
 # Search past sessions for this topic
-hermes search "ai_oca_bridge_hermes demo scenario multi-tenant push notify"
+hermes search "ai_oca_bridge_agent demo scenario multi-tenant push notify"
 
 # Or start a fresh session and load the skill
 hermes --new-session
-# Then: "Can you read ai_oca_bridge_hermes/HERMES_DEMO.md and help me prepare the demo?"
+# Then: "Can you read ai_oca_bridge_agent/HERMES_DEMO.md and help me prepare the demo?"
 ```
 
 **Key context**:
-- Module: `~/DEV/odoo18/odoo/external-src/ai/ai_oca_bridge_hermes/`
+
+- Module: `~/DEV/odoo18/odoo/external-src/ai/ai_oca_bridge_agent/`
 - Database: `odoo18-hermes` (port 8070)
 - Gateway token: see setup notes
 - Related PR: OCA/ai #69 (ai_tool by dixmit), PR #68 (ai_oca_mcp)
@@ -41,7 +42,7 @@ hermes --new-session
 3. Launch gateway:
    ```bash
    source ~/.hermes/venv/bin/activate
-   python ~/DEV/odoo18/odoo/external-src/ai/ai_oca_bridge_hermes/scripts/hermes_odoo_gateway.py \
+   python ~/DEV/odoo18/odoo/external-src/ai/ai_oca_bridge_agent/scripts/hermes_odoo_gateway.py \
        --odoo-url http://localhost:8069 \
        --webhook-token YOUR_TOKEN \
        --use-agent --model k2p6 --provider kimi-coding
@@ -52,8 +53,8 @@ hermes --new-session
 
 ## Use Case 1: "Le Contrôleur de Gestion" 💰
 
-**Theme**: Finance / invoicing
-**Wow factor**: Natural language to complex accounting queries + proactive notification
+**Theme**: Finance / invoicing **Wow factor**: Natural language to complex accounting
+queries + proactive notification
 
 ### Flow (4 min)
 
@@ -67,7 +68,8 @@ hermes --new-session
    ])
    total = sum(m.amount_total for m in moves)
    ```
-3. **Hermès**: "42 factures impayées ce mois, total **127,450€**. Top 3 clients :\n- ABC Corp: 15,200€\n- DEF Industries: 12,800€\n- GHI Services: 8,900€"
+3. **Hermès**: "42 factures impayées ce mois, total **127,450€**. Top 3 clients :\n- ABC
+   Corp: 15,200€\n- DEF Industries: 12,800€\n- GHI Services: 8,900€"
 4. **User**: `@Hermès envoie une relance aux 2 premiers`
 5. **Hermès** uses `/hermes/notify` to send 2 notifications:
    ```bash
@@ -81,9 +83,11 @@ hermes --new-session
        "action": {"type": "ir.actions.act_window", "res_model": "res.partner", "res_id": 1, "views": [[false, "form"]]}
      }'
    ```
-6. **Wow**: The responsible salesperson receives a **sticky browser toast** with a button that opens the customer form directly.
+6. **Wow**: The responsible salesperson receives a **sticky browser toast** with a
+   button that opens the customer form directly.
 
 ### Key features shown
+
 - Odoo shell queries from Hermes (via tools in real future, terminal in demo)
 - `/hermes/notify` with `web_notify` soft dependency
 - Sticky notifications with action buttons
@@ -93,18 +97,21 @@ hermes --new-session
 
 ## Use Case 2: "L'Urgence Production" 🏭
 
-**Theme**: Manufacturing / stock
-**Wow factor**: Real-time diagnosis + human escalation workflow
+**Theme**: Manufacturing / stock **Wow factor**: Real-time diagnosis + human escalation
+workflow
 
 ### Flow (4 min)
 
-1. **Operator** (in `#production` channel): `@Hermès l'ordre de fabrication #1234 est bloqué, pourquoi ?`
+1. **Operator** (in `#production` channel):
+   `@Hermès l'ordre de fabrication #1234 est bloqué, pourquoi ?`
 2. **Hermès** queries stock moves:
    ```python
    mo = env['mrp.production'].browse(1234)
    missing = mo.move_raw_ids.filtered(lambda m: m.state == 'waiting')
    ```
-3. **Hermès**: "Ordre #1234 bloqué — composant manquant : **Vis M8** (réf: VIS001)\nStock disponible : 0\nRéservation en attente : 150 unités\nFournisseur : Fastenal (délai 2 jours)"
+3. **Hermès**: "Ordre #1234 bloqué — composant manquant : **Vis M8** (réf:
+   VIS001)\nStock disponible : 0\nRéservation en attente : 150 unités\nFournisseur :
+   Fastenal (délai 2 jours)"
 4. **Operator**: `@Hermès demande au responsable stock de débloquer`
 5. **Hermès** uses `/hermes/notify` to the stock manager:
    ```bash
@@ -119,9 +126,11 @@ hermes --new-session
      }'
    ```
 6. **Manager** clicks the toast → opens the MO form → validates the reservation
-7. **Wow**: The operator sees Hermes post "✅ Réservation débloquée par [Manager]!" in the channel
+7. **Wow**: The operator sees Hermes post "✅ Réservation débloquée par [Manager]!" in
+   the channel
 
 ### Key features shown
+
 - Multi-model analysis (mrp, stock, purchase)
 - Proactive notification to another user
 - Action button opening the exact form
@@ -131,8 +140,8 @@ hermes --new-session
 
 ## Use Case 3: "Le Support Client Proactif" 🎧
 
-**Theme**: Sales / customer support
-**Wow factor**: Predictive alert + cross-department coordination
+**Theme**: Sales / customer support **Wow factor**: Predictive alert + cross-department
+coordination
 
 ### Flow (4 min)
 
@@ -142,7 +151,8 @@ hermes --new-session
      -d '{"channel_id": 5, "body": "⚠️ Alerte: Commande SO-2026-0456 pour Client XYZ en retard de 3 jours. Cause probable: transporteur non assigné."}'
    ```
 2. **Support lead** (in `#support`): `@Hermès donne moi le statut de livraison`
-3. **Hermès**: "Commande validée, picking terminé. Transporteur NON assigné. Délai estimé +2 jours si expédié aujourd'hui."
+3. **Hermès**: "Commande validée, picking terminé. Transporteur NON assigné. Délai
+   estimé +2 jours si expédié aujourd'hui."
 4. **Support lead**: `@Hermès propose 10% de remise au client`
 5. **Hermès** notifies the sales manager:
    ```bash
@@ -157,9 +167,11 @@ hermes --new-session
      }'
    ```
 6. **Manager** approves → Hermès confirms in the channel
-7. **Wow**: Predictive alert + automated analysis + cross-team coordination without leaving Discuss
+7. **Wow**: Predictive alert + automated analysis + cross-team coordination without
+   leaving Discuss
 
 ### Key features shown
+
 - `/hermes/push` (proactive message from Hermes)
 - Predictive detection (Hermès initiates before user asks)
 - `/hermes/notify` for cross-department escalation
@@ -169,8 +181,8 @@ hermes --new-session
 
 ## Use Case 4: "L'Achat Intelligent" 🛒
 
-**Theme**: Purchasing / inventory management
-**Wow factor**: From scarcity detection to PO creation in seconds
+**Theme**: Purchasing / inventory management **Wow factor**: From scarcity detection to
+PO creation in seconds
 
 ### Flow (4 min)
 
@@ -183,7 +195,9 @@ hermes --new-session
        ('orderpoint_ids.qty_on_hand', '<', 0)
    ])
    ```
-3. **Hermès**: "**5 produits en rupture critique** :\n- Carte mère X200: 5 jours de rupture, 3 commandes client en attente\n- Capteur Temp A1: 3 jours, 1 commande\n- Boulon M10: 12 jours (stock de sécurité dépassé)\n- ..."
+3. **Hermès**: "**5 produits en rupture critique** :\n- Carte mère X200: 5 jours de
+   rupture, 3 commandes client en attente\n- Capteur Temp A1: 3 jours, 1 commande\n-
+   Boulon M10: 12 jours (stock de sécurité dépassé)\n- ..."
 4. **Buyer**: `@Hermès génère un RFQ pour 200 unités de Carte mère X200`
 5. **Hermès** creates draft PO:
    ```python
@@ -203,6 +217,7 @@ hermes --new-session
 7. **Wow**: From question to PO draft in 30 seconds, entirely through chat
 
 ### Key features shown
+
 - Complex analytical queries
 - Write operations from Hermes (create PO)
 - Immediate post-action confirmation with action button
@@ -211,8 +226,8 @@ hermes --new-session
 
 ## Use Case 5: "L'Escalade Multi-Hermès" 🌐
 
-**Theme**: Multi-tenant / architecture vision
-**Wow factor**: Two AI agents cooperating across databases
+**Theme**: Multi-tenant / architecture vision **Wow factor**: Two AI agents cooperating
+across databases
 
 ### Flow (4 min)
 
@@ -227,16 +242,19 @@ hermes --new-session
      -d '{"channel_id": 10, "body": "🚨 ESCALADE Client XYZ (DB: client_xyz)\nErreur TVA Q2 non résolue.\nPièces concernées: AJ-2026-0012 à 0018\nMon analyse: écart de 2,340€"}'
    ```
 3. **Akretion Hermès** (premium model) sees the message, reads the context
-4. **Akretion Hermès**: "Analyse terminée. L'écart vient d'une erreur de codage TVA sur 3 factures. Solution : lettrage manuel sur les pièces AJ-2026-0012 à 0018."
+4. **Akretion Hermès**: "Analyse terminée. L'écart vient d'une erreur de codage TVA sur
+   3 factures. Solution : lettrage manuel sur les pièces AJ-2026-0012 à 0018."
 5. **Akretion Hermès** notifies the accounting consultant:
    ```bash
    curl -X POST https://akretion-odoo.com/hermes/notify/TOKEN \
      -d '{"user_id": 7, "message": "Pièces à lettrer: AJ-2026-0012 à 0018. Écart TVA: 2,340€", "title": "Intervention client XYZ", "type": "danger", "sticky": true}'
    ```
 6. **Consultant** opens the journal entries, fixes the issue
-7. **Wow**: Two Hermès instances from different companies cooperating — cheap triage + premium expertise
+7. **Wow**: Two Hermès instances from different companies cooperating — cheap triage +
+   premium expertise
 
 ### Key features shown
+
 - Multi-tenant architecture (different Odoo DBs)
 - `/hermes/push` across Odoo instances
 - Inter-Hermès communication pattern
@@ -246,24 +264,28 @@ hermes --new-session
 
 ## Recommendation Matrix
 
-| Criteria | UC1 Finance | UC2 Production | UC3 Support | UC4 Purchasing | UC5 Multi-Hermès |
-|----------|-------------|----------------|-------------|----------------|-----------------|
-| **Wow effect** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **Realistic** | ✅ | ✅✅✅ | ✅✅✅ | ✅✅ | ✅✅ |
-| **Shows push** | ❌ | ❌ | ✅✅✅ | ✅ | ✅✅✅ |
-| **Shows notify** | ✅✅ | ✅✅✅ | ✅✅✅ | ✅✅ | ✅✅✅ |
-| **Shows @mention** | ✅ | ✅✅ | ✅ | ✅ | ✅ |
-| **Technical depth** | Medium | High | High | High | Very High |
-| **Best for** | Finance demo | Production demo | Full product demo | Purchasing demo | Vision demo |
+| Criteria            | UC1 Finance  | UC2 Production  | UC3 Support       | UC4 Purchasing  | UC5 Multi-Hermès |
+| ------------------- | ------------ | --------------- | ----------------- | --------------- | ---------------- |
+| **Wow effect**      | ⭐⭐⭐       | ⭐⭐⭐⭐⭐      | ⭐⭐⭐⭐          | ⭐⭐⭐          | ⭐⭐⭐⭐⭐       |
+| **Realistic**       | ✅           | ✅✅✅          | ✅✅✅            | ✅✅            | ✅✅             |
+| **Shows push**      | ❌           | ❌              | ✅✅✅            | ✅              | ✅✅✅           |
+| **Shows notify**    | ✅✅         | ✅✅✅          | ✅✅✅            | ✅✅            | ✅✅✅           |
+| **Shows @mention**  | ✅           | ✅✅            | ✅                | ✅              | ✅               |
+| **Technical depth** | Medium       | High            | High              | High            | Very High        |
+| **Best for**        | Finance demo | Production demo | Full product demo | Purchasing demo | Vision demo      |
 
 ### Top picks
-- **For a 4-min "wow"**: Use Case 2 (Production) — it has the most emotional impact (urgency + resolution)
-- **For a full product demo**: Use Case 3 (Support) — covers all endpoints, most complete
+
+- **For a 4-min "wow"**: Use Case 2 (Production) — it has the most emotional impact
+  (urgency + resolution)
+- **For a full product demo**: Use Case 3 (Support) — covers all endpoints, most
+  complete
 - **For strategic vision**: Use Case 5 (Multi-Hermès) — shows where you're going
 
 ---
 
 ## Notes for the Demo
+
 - Have 2 browser windows ready: Odoo Discuss + Odoo form view
 - Pre-create some demo data: invoices, production orders, customers
 - Pre-configure the gateway token in the push/notify examples above
@@ -280,15 +302,16 @@ To resume this demo preparation session with full context:
 cd ~/DEV/odoo18/odoo/external-src/ai
 
 # Search past sessions for this topic
-hermes search "ai_oca_bridge_hermes demo scenario multi-tenant push notify"
+hermes search "ai_oca_bridge_agent demo scenario multi-tenant push notify"
 
 # Or start a fresh session and load the skill
 hermes --new-session
-# Then say: "Can you read ai_oca_bridge_hermes/HERMES_DEMO.md and help me prepare the demo?"
+# Then say: "Can you read ai_oca_bridge_agent/HERMES_DEMO.md and help me prepare the demo?"
 ```
 
 **Key context**:
-- Module: `~/DEV/odoo18/odoo/external-src/ai/ai_oca_bridge_hermes/`
+
+- Module: `~/DEV/odoo18/odoo/external-src/ai/ai_oca_bridge_agent/`
 - Database: `odoo18-hermes` (port 8070)
 - Gateway token: see setup notes
 - Related PR: OCA/ai #69 (ai_tool by dixmit), PR #68 (ai_oca_mcp)
