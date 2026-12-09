@@ -187,6 +187,15 @@ class TestDeclaredTools(TransactionCase):
         self.post_tool.readonly = True
         self.assertEqual(self.agent._get_declared_tools(self.user), self.post_tool)
 
+    def test_only_the_writes_need_an_approval(self):
+        if "ai_tool_orm" not in self.env["ir.module.module"]._installed():
+            self.skipTest("ai_tool_orm is not installed")
+        write = self.env.ref("ai_tool_orm.ai_tool_create_records")
+        self.assertTrue(self.agent._tool_needs_approval(write))
+        self.assertFalse(self.agent._tool_needs_approval(self.date_tool))
+        self.agent.approve_write_tools = False
+        self.assertFalse(self.agent._tool_needs_approval(write))
+
     def test_a_tool_set_up_for_records_runs_on_its_own_record(self):
         if "orm_operation" not in self.env["ai.tool"]._fields:
             self.skipTest("ai_tool_orm is not installed")

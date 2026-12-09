@@ -7,6 +7,7 @@ import json
 import logging
 
 from odoo import http
+from odoo.exceptions import AccessError
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -71,6 +72,17 @@ class AgentToolCall(http.Controller):
         arguments = data.get("arguments") or {}
         if not isinstance(arguments, dict):
             return {"status": "error", "error": "bad_arguments"}
+        if agent._tool_needs_approval(tool):
+            # A write never runs on the model's word alone (ai_tool_confirm #168
+            # will replace this gate when it lands on 18.0).
+            try:
+                agent._ask_tool_approval(user, tool, arguments)
+            except AccessError as error:
+                return {
+                    "status": "error",
+                    "error": "tool_refused",
+                    "message": str(error)[:500],
+                }
         try:
             result = tool._run_for_user(
                 user,

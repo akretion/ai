@@ -12,6 +12,11 @@
                     <group>
                         <field name="tool_ids" widget="many2many_tags" />
                         <field name="readonly_tools" />
+                        <field name="approve_write_tools" />
+                        <field
+                            name="approval_timeout_seconds"
+                            invisible="not approve_write_tools"
+                        />
                     </group>
                     <p class="text-muted">
                         Declared operations this agent may perform (an
