@@ -63,6 +63,17 @@ class AiTool(models.Model):
             return True
         return self.env["ai.bridge.agent.grant"]._user_can_read(user, model_name)
 
+    def _tool_target(self, tool, user_env):
+        """The recordset the function of the tool is called on.
+
+        A tool set up for records (``ai_tool_orm``) keeps its settings on its own
+        ``ai.tool`` record: its function then runs on that record, in the
+        environment of the user, and never on the empty model.
+        """
+        if tool.model_id.model == "ai.tool":
+            return tool.with_env(user_env)
+        return user_env[tool.model_id.model]
+
     def _dispatch_for_user(self, user, arguments):
         """Run the tool in an env bound to that user, never as sudo.
 
@@ -96,9 +107,8 @@ class AiTool(models.Model):
         if kind in ("generic", "generic_model"):
             if not function_model:
                 raise AccessError(_("The tool %(name)s has no model.", name=tool.name))
-            return (
-                getattr(user_env[function_model], tool.function_name)(**arguments) or {}
-            )
+            target = self._tool_target(tool, user_env)
+            return getattr(target, tool.function_name)(**arguments) or {}
         if kind == "server_action":
             action = tool.server_action_id.with_user(user)
             record = arguments.pop("record", None)

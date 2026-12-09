@@ -4,6 +4,7 @@
 import json
 import time
 
+from odoo import Command
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, TransactionCase, tagged
 
@@ -185,6 +186,33 @@ class TestDeclaredTools(TransactionCase):
         self.assertFalse(self.agent._find_declared_tool(self.user, "post_message"))
         self.post_tool.readonly = True
         self.assertEqual(self.agent._get_declared_tools(self.user), self.post_tool)
+
+    def test_a_tool_set_up_for_records_runs_on_its_own_record(self):
+        if "orm_operation" not in self.env["ai.tool"]._fields:
+            self.skipTest("ai_tool_orm is not installed")
+        tool = self.env["ai.tool"].create(
+            {
+                "name": "find_partners",
+                "description": "Find partners by name.",
+                "orm_operation": "search",
+                "orm_model_id": self.env.ref("base.model_res_partner").id,
+                "orm_field_ids": [
+                    Command.set(
+                        self.env["ir.model.fields"]._get("res.partner", "name").ids
+                    )
+                ],
+            }
+        )
+        self.agent.tool_ids = [Command.set(tool.ids)]
+        self.assertEqual(self.agent._get_declared_tools(self.user), tool)
+        definition = tool._get_tool_definition()
+        self.assertIn("domain", definition["inputSchema"]["properties"])
+        result = tool._run_for_user(
+            self.user, {"domain": [["id", "=", self.partner.id]]}
+        )
+        self.assertEqual(
+            [record["id"] for record in result["records"]], [self.partner.id]
+        )
 
 
 @tagged("post_install", "-at_install")
