@@ -12,3 +12,5 @@ access_agent_knowledge_user,ai.bridge.agent.knowledge user,model_ai_bridge_agent
 access_agent_knowledge_manager,ai.bridge.agent.knowledge manager,model_ai_bridge_agent_knowledge,base.group_system,1,1,1,1
 access_agent_context_user,ai.bridge.user.context user,model_ai_bridge_user_context,group_agent_user,1,0,0,0
 access_agent_context_manager,ai.bridge.user.context manager,model_ai_bridge_user_context,base.group_system,1,1,1,1
+access_agent_question_user,ai.bridge.agent.question user,model_ai_bridge_agent_question,group_agent_user,1,0,0,0
+access_agent_question_manager,ai.bridge.agent.question manager,model_ai_bridge_agent_question,base.group_system,1,1,1,1

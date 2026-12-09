@@ -1028,6 +1028,14 @@ convention)</td>
 <td>bearer token</td>
 </tr>
 <tr><td>agent -&gt; Odoo</td>
+<td><tt class="docutils literal">POST /ai_agent/questions/collect</tt></td>
+<td>bearer token</td>
+</tr>
+<tr><td>user -&gt; Odoo</td>
+<td><tt class="docutils literal">GET/POST <span class="pre">/ai_agent/question/&lt;token&gt;</span></tt></td>
+<td>session</td>
+</tr>
+<tr><td>agent -&gt; Odoo</td>
 <td><tt class="docutils literal">POST <span class="pre">/ai_agent/attachment/&lt;token&gt;/&lt;id&gt;</span></tt></td>
 <td>token in path</td>
 </tr>
@@ -1162,6 +1170,37 @@ elsewhere.</li>
 the review branch): the same tab lists them, and their code runs in the
 user’s environment, so Odoo’s ACLs remain the boundary for what the
 action does.</p>
+</div>
+<div class="section" id="asking-the-user-a-question">
+<h2>Asking the user a question</h2>
+<p>When the assistant needs a decision mid-run — approve or refuse an
+action, pick one of a few options — it pushes an <tt class="docutils literal">ask</tt> action instead
+of answering:</p>
+<pre class="code json literal-block">
+<span class="p">{</span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ask&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;channel_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;user_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;queue_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w">
+ </span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Delete the 3 draft invoices?&quot;</span><span class="p">,</span><span class="w">
+ </span><span class="nt">&quot;choices&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;label&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Approve&quot;</span><span class="p">},</span><span class="w">
+             </span><span class="p">{</span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;refuse&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;label&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Refuse&quot;</span><span class="p">}],</span><span class="w">
+ </span><span class="nt">&quot;question_ref&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;run-123-step-4&quot;</span><span class="p">}</span>
+</pre>
+<ul class="simple">
+<li>Odoo posts the question in the channel with a signed link. The user
+opens it (their Odoo session authenticates them), clicks one choice on
+a plain page — no JavaScript, works from the mobile app — and the chat
+message is updated in place with who answered what, so the
+conversation keeps the outcome.</li>
+<li>Only the asked user may answer; the link is single-purpose, expires (4
+hours by default, <tt class="docutils literal">ttl_hours</tt> per question, 72 at most) and a second
+answer is refused. A repeated <tt class="docutils literal">question_ref</tt> returns the same
+question, so retries are safe.</li>
+<li>The agent collects answers with <tt class="docutils literal">POST /ai_agent/questions/collect</tt>:
+each answer is returned exactly once, with its <tt class="docutils literal">question_ref</tt> and
+<tt class="docutils literal">queue_id</tt>, so the run can resume.</li>
+<li>Choices only, no free text: for an open answer, offer an “Other”
+choice and read the user’s reply in the channel. The payload shape
+follows MCP elicitation (a message plus a small enum), so renderers
+stay interchangeable.</li>
+</ul>
 </div>
 <div class="section" id="reading-instance-settings">
 <h2>Reading instance settings</h2>

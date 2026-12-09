@@ -607,6 +607,10 @@ Protocol summary
 +----------------------+--------------------------------------------+-------------------------------------------+
 | agent -> Odoo        | ``POST /ai_agent/progress``                | bearer token                              |
 +----------------------+--------------------------------------------+-------------------------------------------+
+| agent -> Odoo        | ``POST /ai_agent/questions/collect``       | bearer token                              |
++----------------------+--------------------------------------------+-------------------------------------------+
+| user -> Odoo         | ``GET/POST /ai_agent/question/<token>``    | session                                   |
++----------------------+--------------------------------------------+-------------------------------------------+
 | agent -> Odoo        | ``POST /ai_agent/attachment/<token>/<id>`` | token in path                             |
 +----------------------+--------------------------------------------+-------------------------------------------+
 | browser -> Odoo      | ``POST /ai_agent/web_context``             | session                                   |
@@ -747,6 +751,38 @@ Server actions become tools with ``ai_tool_server_action`` (merged, or
 the review branch): the same tab lists them, and their code runs in the
 user's environment, so Odoo's ACLs remain the boundary for what the
 action does.
+
+Asking the user a question
+--------------------------
+
+When the assistant needs a decision mid-run — approve or refuse an
+action, pick one of a few options — it pushes an ``ask`` action instead
+of answering:
+
+.. code:: json
+
+   {"action": "ask", "channel_id": 11, "user_id": 7, "queue_id": 42,
+    "question": "Delete the 3 draft invoices?",
+    "choices": [{"id": "approve", "label": "Approve"},
+                {"id": "refuse", "label": "Refuse"}],
+    "question_ref": "run-123-step-4"}
+
+- Odoo posts the question in the channel with a signed link. The user
+  opens it (their Odoo session authenticates them), clicks one choice on
+  a plain page — no JavaScript, works from the mobile app — and the chat
+  message is updated in place with who answered what, so the
+  conversation keeps the outcome.
+- Only the asked user may answer; the link is single-purpose, expires (4
+  hours by default, ``ttl_hours`` per question, 72 at most) and a second
+  answer is refused. A repeated ``question_ref`` returns the same
+  question, so retries are safe.
+- The agent collects answers with ``POST /ai_agent/questions/collect``:
+  each answer is returned exactly once, with its ``question_ref`` and
+  ``queue_id``, so the run can resume.
+- Choices only, no free text: for an open answer, offer an "Other"
+  choice and read the user's reply in the channel. The payload shape
+  follows MCP elicitation (a message plus a small enum), so renderers
+  stay interchangeable.
 
 Reading instance settings
 -------------------------

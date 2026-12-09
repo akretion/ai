@@ -129,6 +129,8 @@ class AgentWebhook(http.Controller):
             )
         if action == "escalate":
             return self._action_escalate(agent, data)
+        if action == "ask":
+            return self._action_ask(agent, data)
         return self._error(f"Unknown action: {action}", "unknown_action")
 
     # -------------------------------------------------------------- actions
@@ -251,6 +253,21 @@ class AgentWebhook(http.Controller):
         return self._ok(
             message="Escalation not implemented in base module.",
             channel_id=data.get("channel_id"),
+        )
+
+    def _action_ask(self, agent, data):
+        """Ask one user a question, answered from a signed page in Discuss."""
+        question, error = (
+            request.env["ai.bridge.agent.question"].sudo()._create_question(agent, data)
+        )
+        if error and "duplicate" not in error:
+            return self._error(
+                f"Cannot create question: {error['error']}", error["error"]
+            )
+        return self._ok(
+            question_id=question.id,
+            duplicate=bool(error and error.get("duplicate")),
+            answer_url=question._get_answer_url(),
         )
 
     # ------------------------------------------------------------ notifying
