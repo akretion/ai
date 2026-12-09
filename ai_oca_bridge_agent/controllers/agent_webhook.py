@@ -131,6 +131,8 @@ class AgentWebhook(http.Controller):
             return self._action_escalate(agent, data)
         if action == "ask":
             return self._action_ask(agent, data)
+        if action == "handoff":
+            return self._action_handoff(agent, data)
         return self._error(f"Unknown action: {action}", "unknown_action")
 
     # -------------------------------------------------------------- actions
@@ -198,6 +200,7 @@ class AgentWebhook(http.Controller):
 
         body_html = self._format_body(body, data.get("format"))
         attachment_ids = self._create_attachments(request.env, channel, data)
+        mention_partners = self._resolve_mention_partners(data)
         try:
             message = (
                 channel.with_user(ai_user.id)
@@ -209,6 +212,9 @@ class AgentWebhook(http.Controller):
                     body=Markup(body_html),
                     # 18.0 message_post expects a plain list of ids here.
                     attachment_ids=attachment_ids.ids,
+                    # Mentioning a partner triggers its Odoo notification: how
+                    # the agent pings a user whose action is needed.
+                    partner_ids=mention_partners.ids,
                     message_type="comment",
                     subtype_xmlid="mail.mt_comment",
                 )
@@ -231,6 +237,63 @@ class AgentWebhook(http.Controller):
                     }
                 )
         return self._ok(message_id=message.id)
+
+    def _resolve_mention_partners(self, data):
+        """Partners of the ``mention_user_ids`` the agent asks to notify."""
+        user_ids = data.get("mention_user_ids") or []
+        if not isinstance(user_ids, list):
+            return request.env["res.partner"]
+        users = (
+            request.env["res.users"]
+            .sudo()
+            .search(
+                [("id", "in", [int(uid) for uid in user_ids if str(uid).isdigit()])]
+            )
+        )
+        return users.partner_id
+
+    def _action_handoff(self, agent, data):
+        """Hand a channel over to another agent (and back, the same way).
+
+        The calling agent must be the channel's current agent or have its AI
+        user in the channel; the target's AI user is added to the channel when
+        missing, so a specialist can be pulled into a conversation. The
+        channel then routes unmentioned messages to the new agent until the
+        next handoff.
+        """
+        channel = (
+            request.env["discuss.channel"]
+            .sudo()
+            .browse(int(data.get("channel_id") or 0))
+        )
+        if not channel.exists():
+            return self._error("Channel not found", "channel_not_found")
+        target = (
+            request.env["ai.bridge.agent"].sudo().browse(int(data.get("agent_id") or 0))
+        )
+        if not target.exists() or not target.active or not target.ai_user_id:
+            return self._error("Unknown or inactive agent", "unknown_agent")
+        member_partners = channel.channel_member_ids.partner_id
+        is_member_agent = agent.ai_user_id.partner_id in member_partners
+        if channel.agent_id != agent and not is_member_agent:
+            return self._error(
+                "This agent is not part of the conversation", "not_in_channel"
+            )
+        if target.ai_user_id.partner_id not in member_partners:
+            channel.add_members([target.ai_user_id.partner_id.id])
+        channel.agent_id = target.id
+        note = data.get("note") or (
+            f"🔄 {agent.name} handed the conversation over to {target.name}."
+        )
+        channel.with_user(agent.ai_user_id.id).with_context(
+            mail_create_nosubscribe=True, mail_notrack=True
+        ).message_post(
+            body=Markup(f"<p>{html_module.escape(note)}</p>"),
+            partner_ids=target.ai_user_id.partner_id.ids,
+            message_type="comment",
+            subtype_xmlid="mail.mt_comment",
+        )
+        return self._ok(channel_id=channel.id, agent_id=target.id)
 
     def _action_typing(self, agent, channel_id, is_typing):
         if not channel_id:

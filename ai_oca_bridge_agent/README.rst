@@ -784,6 +784,41 @@ of answering:
   follows MCP elicitation (a message plus a small enum), so renderers
   stay interchangeable.
 
+Several agents in one channel
+-----------------------------
+
+A channel is not limited to one assistant: a generalist bot, a
+specialist, or a support engineer's own agent can all be members, each
+with its own ``ai.bridge.agent`` record, its own AI user and its own
+responder. The routing rules are simple:
+
+- A message that **@mentions an AI user** is queued for exactly that
+  user's agent (mention several agents, they all answer). Mentions of
+  humans change nothing.
+- Without a mention, the message goes to ``channel.agent_id`` as before
+  (or to the agent of a direct chat).
+- System notifications (joins, renames) never reach an agent.
+
+An agent hands the conversation to another one with the ``handoff``
+action:
+
+.. code:: json
+
+   {"action": "handoff", "channel_id": 11, "agent_id": 3,
+    "note": "🔄 Passing you to the reconciliation specialist."}
+
+The calling agent must be the channel's current agent or have its AI
+user in the channel; the target's AI user is added to the channel when
+missing and ``channel.agent_id`` switches, so follow-up messages reach
+the new agent without mentions — until the next handoff. The note is
+posted as the calling AI user, keeping the transfer visible in the
+conversation.
+
+To ping a user whose action is needed (a fix is ready, a confirmation is
+missing), a reply or proactive post may carry
+``mention_user_ids: [<id>, ...]``: the partners are mentioned on the
+message, which triggers their standard Odoo notification.
+
 Reading instance settings
 -------------------------
 

@@ -130,6 +130,31 @@ class DiscussChannel(models.Model):
             subtype_xmlid="mail.mt_comment",
         )
 
+    def _get_mentioned_agents(self, message):
+        """Active agents whose AI user is a channel member @-mentioned here.
+
+        A message that explicitly mentions one or several AI users is routed
+        to exactly their agents and to nothing else: that is how a user picks
+        the specialist in a multi-agent channel, and how one agent hands a
+        question to another by posting the mention as the calling user.
+        """
+        if not message.partner_ids:
+            return self.env["ai.bridge.agent"]
+        member_partners = self.sudo().channel_member_ids.partner_id
+        mentioned = message.partner_ids & member_partners
+        if not mentioned:
+            return self.env["ai.bridge.agent"]
+        users = (
+            self.env["res.users"]
+            .sudo()
+            .search([("partner_id", "in", mentioned.ids), ("active", "=", True)])
+        )
+        return (
+            self.env["ai.bridge.agent"]
+            .sudo()
+            .search([("ai_user_id", "in", users.ids), ("active", "=", True)])
+        )
+
     def message_post(self, **kwargs):
         """Override to queue messages for AI agent when a agent is configured."""
         message = super().message_post(**kwargs)
@@ -138,23 +163,41 @@ class DiscussChannel(models.Model):
         if message.author_id.user_ids.ai_bridge_id:
             return message
 
+        # System notifications (a member joined, the subject changed, ...)
+        # are not conversation: they never reach an agent. The join message
+        # mentions the invited partner, which would otherwise read as the
+        # mention of an AI user.
+        if message.message_type not in ("comment", "email"):
+            return message
+
+        # A mention picks the agent(s) to talk to, in any channel type.
+        mentioned_agents = self._get_mentioned_agents(message)
+        if mentioned_agents:
+            for mentioned_agent in mentioned_agents:
+                self._queue_for_agent(message, mentioned_agent, from_mention=True)
+            return message
+
         # Check if this channel has a AI agent (direct or via DM)
         agent = self._get_agent()
-        if not agent:
-            return message
+        if agent:
+            self._queue_for_agent(message, agent)
 
+        return message
+
+    def _queue_for_agent(self, message, agent, from_mention=False):
+        """Queue ``message`` for ``agent`` if its rules accept it."""
         # Validate agent is active and has an AI user
         if not agent.active or not agent.ai_user_id:
-            return message
+            return
 
-        # Decide whether to queue this message
-        if not self._should_queue_for_agent(message, agent):
-            return message
+        # Decide whether to queue this message (a mention is always a trigger)
+        if not from_mention and not self._should_queue_for_agent(message, agent):
+            return
 
         user = self._get_message_user(message)
         if not agent._is_user_allowed(user):
             self._post_agent_access_denied(agent)
-            return message
+            return
 
         # Queue the message for AI agent
         queued = (
@@ -186,8 +229,6 @@ class DiscussChannel(models.Model):
         for member in self.sudo().channel_member_ids:
             if member.partner_id == agent.ai_user_id.partner_id:
                 member._notify_typing(is_typing=True)
-
-        return message
 
     def _get_db_hash(self):
         """Compute a hash identifying this database for AI agent session keys."""

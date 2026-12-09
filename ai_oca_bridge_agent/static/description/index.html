@@ -1202,6 +1202,37 @@ follows MCP elicitation (a message plus a small enum), so renderers
 stay interchangeable.</li>
 </ul>
 </div>
+<div class="section" id="several-agents-in-one-channel">
+<h2>Several agents in one channel</h2>
+<p>A channel is not limited to one assistant: a generalist bot, a
+specialist, or a support engineer’s own agent can all be members, each
+with its own <tt class="docutils literal">ai.bridge.agent</tt> record, its own AI user and its own
+responder. The routing rules are simple:</p>
+<ul class="simple">
+<li>A message that <strong>&#64;mentions an AI user</strong> is queued for exactly that
+user’s agent (mention several agents, they all answer). Mentions of
+humans change nothing.</li>
+<li>Without a mention, the message goes to <tt class="docutils literal">channel.agent_id</tt> as before
+(or to the agent of a direct chat).</li>
+<li>System notifications (joins, renames) never reach an agent.</li>
+</ul>
+<p>An agent hands the conversation to another one with the <tt class="docutils literal">handoff</tt>
+action:</p>
+<pre class="code json literal-block">
+<span class="p">{</span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;handoff&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;channel_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;agent_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w">
+ </span><span class="nt">&quot;note&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;🔄 Passing you to the reconciliation specialist.&quot;</span><span class="p">}</span>
+</pre>
+<p>The calling agent must be the channel’s current agent or have its AI
+user in the channel; the target’s AI user is added to the channel when
+missing and <tt class="docutils literal">channel.agent_id</tt> switches, so follow-up messages reach
+the new agent without mentions — until the next handoff. The note is
+posted as the calling AI user, keeping the transfer visible in the
+conversation.</p>
+<p>To ping a user whose action is needed (a fix is ready, a confirmation is
+missing), a reply or proactive post may carry
+<tt class="docutils literal">mention_user_ids: [&lt;id&gt;, <span class="pre">...]</span></tt>: the partners are mentioned on the
+message, which triggers their standard Odoo notification.</p>
+</div>
 <div class="section" id="reading-instance-settings">
 <h2>Reading instance settings</h2>
 <p><tt class="docutils literal">ir.config_parameter</tt> is not readable as a model. When the assistant

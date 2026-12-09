@@ -10,5 +10,6 @@ from . import test_rendering
 from . import test_reply_endpoint
 from . import test_grants
 from . import test_agent_question
+from . import test_multi_agent
 from . import test_lazy_and_progress
 from . import test_transport
